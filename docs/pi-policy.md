@@ -23,9 +23,9 @@ Set `PI_POLICY_PYTHON` when the interpreter is not named `python` on the path.
 
 The pi client reaches the canonical gates through the broker in
 `broker/pi_broker.py`.
-The broker pins the decision path, records every decision outside the
-repository, and consumes one approval per act.
-See `docs/pi-broker.md` for the broker.
+The broker pins the decision path and records every decision outside the
+repository.
+See `docs/pi-broker.md` for the broker and the consent dialog.
 
 | pi tool | Canonical tool | Canonical gates |
 |---|---|---|
@@ -61,8 +61,9 @@ The identity advisory travels as a warning.
 
 ## Coverage limits
 
-- The adapter denies every act that a canonical gate would put to a human.
-  The registered native clients deny those acts for the same reason.
+- An act that a canonical gate puts to a human runs only after an accept in
+  the pi terminal interface.
+  RPC, JSON, and print sessions block that act.
 - A tool registered by another extension has no inspection path.
   The adapter denies it until the mapping names it.
 - The adapter runs the canonical gates as separate processes.

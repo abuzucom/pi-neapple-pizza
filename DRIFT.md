@@ -42,6 +42,7 @@ No claim identifies the policy revision as the latest hosted revision.
 | D034 | Read each manifest prefix once per process and skip a repository ignored directory during the infrastructure sweep. | A sweep over the imported runtime reads thousands of files and exceeds the corpus request budget. | Implemented |
 | D035 | Raise the corpus worker request budget to 30 seconds and the resource-heavy shard timeout to 600 seconds. | A sweep over the imported runtime takes 178 seconds on a Windows host. | Implemented |
 | D036 | Decide pi tool calls through the broker in `broker/pi_broker.py`. | The broker pins the decision path, records every decision outside the repository, and consumes one approval per act. | Implemented |
+| D037 | Accept a gate ask only in the pi terminal interface. | The extension repeats the broker decision after an accept and leaves the `approve` command unused. | Implemented |
 
 ## Planned harness boundaries
 
@@ -203,8 +204,11 @@ The coupled client changes activate in one complete transaction.
   An approval recorded outside the client interface is not proof of a
   human answer.
   The operating system boundary belongs to the sandbox work.
-- The adapter denies every act that a canonical gate would put to a human.
-  The registered native clients deny those acts for the same reason.
+- D037 replaces the approval round trip in the extension.
+  The dialog shows the tool, the session directory, and the arguments.
+  The extension asks the broker again after an accept.
+  RPC, JSON, and print sessions block every ask.
+  The broker keeps its `approve` command and approval store.
 - The pi gate shard runs alone with the resource timeout.
   Every decision spawns the canonical gates as separate processes.
 - The adapter gates tool calls only.

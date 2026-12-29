@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.10] (2026-12-29)
+
+### Fixed
+
+- Let an accepted act run in `integrations/pi/agents-gate.ts`.
+  The extension could not read the answer of the `approve` command and blocked
+  every accepted act.
+- Show the act in the consent dialog of `integrations/pi/agents-gate.ts`.
+  The dialog names the tool, the session directory, and the arguments.
+  Hidden characters appear as code points.
+  A shell command that does not fit whole blocks.
+- Ask the broker again after an accept in `integrations/pi/agents-gate.ts`.
+  A deny or a changed request blocks the act.
+  The extension no longer calls the `approve` command.
+- Accept an act only in the pi terminal interface.
+  A program that drives pi in RPC mode can no longer accept an act.
+- Run the fixture repositories of `integrations/pi/agents-gate.test.ts` below
+  `.gate-staging/`.
+  The broker denies a session directory outside its repository.
+
 ## [0.3.9] (2026-11-22)
 
 ### Fixed

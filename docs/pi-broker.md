@@ -39,9 +39,9 @@ the digest of the line before it. A record that was changed, removed, or
 reordered breaks the chain, and the broker reports the break when it reads
 the log.
 
-The log records the ask that carried a question to the operator and the
-decision that followed the approval. The approval token stays out of the log,
-so the log never holds a secret.
+The log records the ask that carried a question to the operator. After an
+accept, it also records the second decision for the same request digest. No
+record states the answer itself. Approval tokens stay out of the log.
 
 The broker verifies the chain before every decision. A record that was
 changed, removed, or reordered breaks the chain, and a log that lost its first
@@ -50,14 +50,27 @@ lines breaks it as well. A broken chain loses the decision.
 The approval store carries the same chain, and the broker verifies it before
 it matches an approval.
 
-## The approvals
+## The consent dialog
 
 A gate that needs an answer from the active human returns an ask. The broker
-carries the ask to the client with the canonical consent text. The client
-asks the operator, and the operator answers through the client interface,
-which the agent cannot reach. The client then asks the broker to record an
-approval for that request. The approval binds the digest of the request, and
-the broker consumes it once.
+carries the ask to the extension with the canonical consent text. The
+extension shows a dialog in the pi terminal interface.
+
+The dialog shows the tool, the session directory, and every argument. Hidden
+characters appear as code points. The dialog marks file content that it cuts.
+A shell command that does not fit whole blocks without a dialog.
+
+After an accept, the extension asks the broker again. A deny blocks the act.
+A changed request digest blocks the act. Any other answer lets the act run.
+
+RPC mode offers dialogs, but the connected program answers them. The
+extension therefore blocks every ask outside the terminal interface.
+
+## The approvals
+
+The `approve` command records an approval that binds the digest of one
+request. The broker consumes it once. The pi extension does not use this
+command.
 
 An approval for one request never covers another. The broker matches the
 token and the request digest together.
