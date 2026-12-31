@@ -43,6 +43,7 @@ No claim identifies the policy revision as the latest hosted revision.
 | D035 | Raise the corpus worker request budget to 30 seconds and the resource-heavy shard timeout to 600 seconds. | A sweep over the imported runtime takes 178 seconds on a Windows host. | Implemented |
 | D036 | Decide pi tool calls through the broker in `broker/pi_broker.py`. | The broker pins the decision path, records every decision outside the repository, and consumes one approval per act. | Implemented |
 | D037 | Accept a gate ask only in the pi terminal interface. | The extension repeats the broker decision after an accept and leaves the `approve` command unused. | Implemented |
+| D038 | Pin `ws` to 8.23.4 ahead of upstream and override the `miniflare` pin. | The upstream 8.21.0 pin carries five high severity denial-of-service advisories. | Implemented |
 
 ## Planned harness boundaries
 

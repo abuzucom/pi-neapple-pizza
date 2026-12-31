@@ -69,6 +69,9 @@
 	},
 	"version": "0.0.3",
 	"overrides": {
+		"miniflare": {
+			"ws": "8.23.4"
+		},
 		"protobufjs": "7.6.6"
 	}
 }
