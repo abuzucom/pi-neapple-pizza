@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.11] (2026-12-31)
+
+### Security
+
+- Update `ws` from 8.21.0 to 8.23.4 in `apps/p2` and `packages/chord`.
+  The update fixes five high severity denial-of-service advisories:
+  GHSA-37g9-w4hg-h9qr, GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr,
+  GHSA-8862-65x6-997w, and GHSA-25qv-j4h4-x525.
+- Override the `ws` pin of the development dependency `miniflare`.
+  Its exact pin on 8.21.0 otherwise keeps a vulnerable copy installed.
+- Raise the optional `ws` peer dependency of `packages/chord` to 8.23.4.
+
 ## [0.3.10] (2026-12-29)
 
 ### Fixed
