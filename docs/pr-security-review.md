@@ -81,5 +81,6 @@ Verdict text cannot establish workflow provenance.
 Each eligible completion can invoke another review for the same head.
 The engine reuses a failed result only when its review key matches.
 Concurrency remains bounded by the per-head workflow groups.
+A later event on the same head waits for a running quality or tests review.
 Read-only default tokens do not prevent workflows from requesting broader permissions.
 Required-check spoofing requires independent workflow provenance controls.

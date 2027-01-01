@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.18] (2027-01-01)
+
+### Fixed
+
+- Let a running quality or tests review finish.
+  A later event on the same head cancelled both reviews of #18 before a verdict.
+  `.github/workflows/quality-review-pr.yml` now queues that event.
+
 ## [0.3.17] (2027-01-01)
 
 ### Security
