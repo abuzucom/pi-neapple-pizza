@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.3.18] (2027-01-01)
+
+### Security
+
+- Refuse a tool schema pattern that can take exponential time in
+  `packages/schema`.
+- Bound the type rendering of tool schemas in `packages/codemode`.
+- Show a formula with reserved characters or deep nesting as plain text in
+  `packages/tui`.
+- Render a nested `replacePrefix` expression in linear size in
+  `packages/chord`. Refuse recorded expressions nested too deeply.
+- Answer a malformed request to the sign-in callback servers of
+  `packages/mcp` and `packages/ai` with status 404.
+
+### Fixed
+
+- Keep MCP credentials usable after one failed write.
+- Close an MCP server whose detached descendant holds its pipes.
+- Read long MCP event lines, escape sequences, and identifiers in linear time.
+- Open sessions with circular parents, images with damaged chunk sizes, and
+  extension packages with a damaged manifest.
+- Report an unusable proxy variable as a Bedrock stream error.
+- Add `EventStream.fail` in `packages/ai`.
+  A failed agent loop now ends its stream with the error.
+
+### Added
+
+- Add `.github/workflows/pi-harness.yml`.
+  The workflow builds, checks, and tests the pi packages on each pull request
+  and on each push to a `fix/` or `chore/` branch.
+  It installs `ripgrep` and `fd-find` and builds the `pi-env` daemon, which
+  the package tests require.
+- Add `scripts/hydrate-pinned-model-catalog.mjs`.
+  The workflow builds from the model catalog revision that
+  `nix/model-catalog.json` pins by its SHA-256 digest.
+
 ## [0.3.17] (2027-01-01)
 
 ### Security

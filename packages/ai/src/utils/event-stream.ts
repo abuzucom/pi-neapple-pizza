@@ -29,15 +29,20 @@ export class EventStream<T, R = T> implements AsyncIterable<T> {
 	protected done = false;
 	private finalResultPromise: Promise<R>;
 	private resolveFinalResult!: (result: R) => void;
+	private rejectFinalResult!: (error: unknown) => void;
+	private failure: { error: unknown } | undefined;
 	private isComplete: (event: T) => boolean;
 	private extractResult: (event: T) => R;
 
 	constructor(isComplete: (event: T) => boolean, extractResult: (event: T) => R) {
 		this.isComplete = isComplete;
 		this.extractResult = extractResult;
-		this.finalResultPromise = new Promise((resolve) => {
+		this.finalResultPromise = new Promise((resolve, reject) => {
 			this.resolveFinalResult = resolve;
+			this.rejectFinalResult = reject;
 		});
+		// A consumer that only iterates never observes the result.
+		this.finalResultPromise.catch(() => {});
 	}
 
 	push(event: T): void {
@@ -62,7 +67,20 @@ export class EventStream<T, R = T> implements AsyncIterable<T> {
 		if (result !== undefined) {
 			this.resolveFinalResult(result);
 		}
-		// Notify all waiting consumers that we're done
+		this.releaseWaiting();
+	}
+
+	/** End the stream with an error: iteration throws it after the queued events, and `result()` rejects with it. */
+	fail(error: unknown): void {
+		if (this.done) return;
+		this.done = true;
+		this.failure = { error };
+		this.rejectFinalResult(error);
+		this.releaseWaiting();
+	}
+
+	/** Notify all waiting consumers that we're done. */
+	private releaseWaiting(): void {
 		while (this.waiting.length > 0) {
 			const waiter = this.waiting.dequeue()!;
 			waiter({ value: undefined as any, done: true });
@@ -74,11 +92,11 @@ export class EventStream<T, R = T> implements AsyncIterable<T> {
 			if (this.queue.length > 0) {
 				yield this.queue.dequeue()!;
 			} else if (this.done) {
+				if (this.failure) throw this.failure.error;
 				return;
 			} else {
 				const result = await new Promise<IteratorResult<T>>((resolve) => this.waiting.enqueue(resolve));
-				if (result.done) return;
-				yield result.value;
+				if (!result.done) yield result.value;
 			}
 		}
 	}

@@ -126,8 +126,9 @@ export class OAuthCallbackServer {
 	}
 
 	private handle(rawUrl: string, response: ServerResponse): void {
-		const url = new URL(rawUrl, this.redirectUrl);
-		if (!this.paths.includes(url.pathname)) {
+		// Any local process can send a target that is no URL, such as `//`.
+		const url = URL.canParse(rawUrl, this.redirectUrl) ? new URL(rawUrl, this.redirectUrl) : undefined;
+		if (url === undefined || !this.paths.includes(url.pathname)) {
 			this.reply(response, 404, { ok: false, message: "Not found" });
 			return;
 		}

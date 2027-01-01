@@ -82,15 +82,19 @@ function collectExtensionPackageWarnings(
 	for (const packageRoot of packageRoots) {
 		const packageJsonPath = join(packageRoot, "package.json");
 		if (!existsSync(packageJsonPath)) continue;
-		const manifest = JSON.parse(stripBom(readFileSync(packageJsonPath, "utf-8"))) as { dependencies?: unknown };
-		if (
-			typeof manifest.dependencies !== "object" ||
-			manifest.dependencies === null ||
-			Array.isArray(manifest.dependencies)
-		) {
+		let manifest: { dependencies?: unknown } | null;
+		try {
+			manifest = JSON.parse(stripBom(readFileSync(packageJsonPath, "utf-8")));
+		} catch (error) {
+			const reason = error instanceof Error ? error.message : String(error);
+			warnings.push({ path: packageJsonPath, warning: `Could not read the package manifest: ${reason}` });
 			continue;
 		}
-		const hostDependencies = Object.keys(manifest.dependencies)
+		const dependencies = manifest?.dependencies;
+		if (typeof dependencies !== "object" || dependencies === null || Array.isArray(dependencies)) {
+			continue;
+		}
+		const hostDependencies = Object.keys(dependencies)
 			.filter((name) => HOST_PROVIDED_EXTENSION_PACKAGES.has(name))
 			.sort();
 		if (hostDependencies.length === 0) continue;

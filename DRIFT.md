@@ -50,6 +50,8 @@ No claim identifies the policy revision as the latest hosted revision.
 | D042 | Call the `abuzucom/agents-personas` v1.19.1 reviews without a verdict prefilter. | The agents v2.92.0 callers skip a judged head. The agents-personas migration guide prohibits that skip. D011 removes it here. | Implemented |
 | D043 | Guard the quality and tests reviews against fork heads in the caller. | The agents v2.92.0 caller relies on the engine alone. The security caller here holds the same guard. | Implemented |
 | D044 | Remove the vendored review adapter and response checker. | The agents-personas engine supplies both. | Implemented |
+| D045 | Harden the imported pi packages against untrusted input ahead of upstream. | A review of v1.5.2 found inputs that hang or stop pi. `CHANGELOG.md` 0.3.18 lists each change. | Implemented |
+| D046 | Keep the PKCE verifier as the OAuth `state` in the Anthropic login. | The repository cannot show whether the login endpoint accepts a separate value. | Accepted risk |
 
 ## Planned harness boundaries
 

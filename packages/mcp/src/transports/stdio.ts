@@ -8,6 +8,8 @@ import { type McpTransport, TransportEvents } from "./transport.ts";
 const DEFAULT_CLOSE_TIMEOUT_MS = 2_000;
 /** How long a server gets to exit on its own after stdin closes, before it is sent SIGTERM. */
 const STDIN_CLOSE_GRACE_MS = 500;
+/** How long the server's pipes get to close after SIGKILL before they are abandoned. */
+const PIPE_CLOSE_GRACE_MS = 1_000;
 const USE_PROCESS_GROUPS = process.platform !== "win32";
 
 /** Process groups of running servers, killed if the host exits without closing them. */
@@ -180,6 +182,13 @@ export class StdioTransport extends TransportEvents implements McpTransport {
 			const grace = Math.min(STDIN_CLOSE_GRACE_MS, closeTimeoutMs);
 			timers.push(setTimeout(() => killProcessTree(child, "SIGTERM"), grace));
 			timers.push(setTimeout(() => killProcessTree(child, "SIGKILL"), grace + closeTimeoutMs));
+			// A descendant in a process group of its own survives the kill and can hold the pipes open for good.
+			const abandonPipes = () => {
+				child.stdout?.destroy();
+				child.stderr?.destroy();
+				resolve();
+			};
+			timers.push(setTimeout(abandonPipes, grace + closeTimeoutMs + PIPE_CLOSE_GRACE_MS));
 			child.stdin?.end();
 		});
 	}

@@ -230,13 +230,12 @@ function exprSql(node: ExprNode, params: SqliteValue[]): string {
 		const [subject, from, to] = node.replacePrefix;
 		const length = [...from].length;
 		// SQLite's `substr` counts characters of UTF-8 text: code points, as the prefix's length does.
-		// Parameters in the order their `?` occur in the text.
+		// Parameters in the order their `?` occur in the text. The subject is rendered once, as a column of a subquery:
+		// repeated, its text would grow threefold with each nested node. No recorded column name contains a `$`.
+		params.push(length, from, to, length + 1);
 		const value = exprSql(subject, params);
-		params.push(length, from, to);
-		const rest = exprSql(subject, params);
-		params.push(length + 1);
-		const unchanged = exprSql(subject, params);
-		return `(CASE WHEN substr(${value}, 1, ?) = ? THEN ? || substr(${rest}, ?) ELSE ${unchanged} END)`;
+		const replaced = `CASE WHEN substr("$s", 1, ?) = ? THEN ? || substr("$s", ?) ELSE "$s" END`;
+		return `(SELECT ${replaced} FROM (SELECT ${value} AS "$s"))`;
 	}
 	if ("coalesce" in node)
 		return `coalesce(${exprSql(node.coalesce[0], params)}, ${exprSql(node.coalesce[1], params)})`;

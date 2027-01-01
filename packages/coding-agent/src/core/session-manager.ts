@@ -405,14 +405,18 @@ function buildSessionPath(
 		return [];
 	}
 
-	const path: SessionEntry[] = [];
-	let current: SessionEntry | undefined = leaf;
-	while (current) {
-		path.push(current);
-		current = current.parentId ? index.get(current.parentId) : undefined;
+	return pathFromRoot(leaf, index);
+}
+
+/** The entries from the root to `leaf`. A session file can name parents in a circle; the path then stops there. */
+function pathFromRoot(leaf: SessionEntry | undefined, byId: ReadonlyMap<string, SessionEntry>): SessionEntry[] {
+	const path = new Set<SessionEntry>();
+	let current = leaf;
+	while (current && !path.has(current)) {
+		path.add(current);
+		current = current.parentId ? byId.get(current.parentId) : undefined;
 	}
-	path.reverse();
-	return path;
+	return [...path].reverse();
 }
 
 function getSessionContextSettings(path: SessionEntry[]): Pick<SessionContext, "thinkingLevel" | "model"> {
@@ -1478,15 +1482,8 @@ export class SessionManager {
 	 * Use buildSessionContext() to get the resolved messages for the LLM.
 	 */
 	getBranch(fromId?: string): SessionEntry[] {
-		const path: SessionEntry[] = [];
 		const startId = fromId ?? this.leafId;
-		let current = startId ? this.byId.get(startId) : undefined;
-		while (current) {
-			path.push(current);
-			current = current.parentId ? this.byId.get(current.parentId) : undefined;
-		}
-		path.reverse();
-		return path;
+		return pathFromRoot(startId ? this.byId.get(startId) : undefined, this.byId);
 	}
 
 	/**

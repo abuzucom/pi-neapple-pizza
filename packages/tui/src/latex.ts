@@ -702,6 +702,10 @@ const LAYOUT_MARKER_END = "\u{f0001}";
 const LAYOUT_MARKER_PATTERN = /\u{f0000}(\d+)\u{f0001}/gu;
 const TRAILING_LAYOUT_MARKER_PATTERN = /\u{f0000}(\d+)\u{f0001}$/u;
 const PROTECTED_SPACE = "\u{f0002}";
+/** The characters this renderer marks its own output with. Source text that contains one could forge a marker. */
+const RESERVED_CHARACTER_PATTERN = /[\u{f0000}-\u{f0005}]/u;
+/** Groups and commands nested deeper than this are unsupported, which also bounds the recursion. */
+const MAX_NESTING_DEPTH = 200;
 
 function padLayoutLine(line: string, width: number, centered = false): string {
 	const padding = Math.max(0, width - visibleWidth(line));
@@ -843,11 +847,13 @@ class LatexParser {
 	private supported = true;
 	private stackFractions = true;
 	private scriptDepth = 0;
+	private nestingDepth: number;
 
-	constructor(source: string, layoutNodes: LayoutNode[], display: boolean) {
+	constructor(source: string, layoutNodes: LayoutNode[], display: boolean, nestingDepth = 0) {
 		this.source = source;
 		this.layoutNodes = layoutNodes;
 		this.display = display;
+		this.nestingDepth = nestingDepth;
 	}
 
 	render(): string | undefined {
@@ -856,6 +862,19 @@ class LatexParser {
 			return undefined;
 		}
 		return normalizeOutput(rendered);
+	}
+
+	/** Runs `parse` one nesting level down. At the limit it gives up on the whole source instead. */
+	private nested(parse: () => string): string {
+		if (this.nestingDepth >= MAX_NESTING_DEPTH) {
+			this.supported = false;
+			this.position = this.source.length;
+			return "";
+		}
+		this.nestingDepth++;
+		const value = parse();
+		this.nestingDepth--;
+		return value;
 	}
 
 	private parseSequence(endCharacter?: string): string {
@@ -874,7 +893,7 @@ class LatexParser {
 
 			if (character === "{") {
 				this.position++;
-				result += this.parseSequence("}");
+				result += this.nested(() => this.parseSequence("}"));
 				continue;
 			}
 
@@ -1252,7 +1271,7 @@ class LatexParser {
 	private parseRequiredArgument(stackFractions = true): string {
 		const previousStackFractions = this.stackFractions;
 		this.stackFractions = previousStackFractions && stackFractions;
-		const value = this.parseRequiredArgumentValue();
+		const value = this.nested(() => this.parseRequiredArgumentValue());
 		this.stackFractions = previousStackFractions;
 		return value;
 	}
@@ -1467,7 +1486,11 @@ class LatexParser {
 	}
 
 	private renderNested(source: string, stackFractions = true): string {
-		const rendered = new LatexParser(source, this.layoutNodes, this.display && stackFractions).render();
+		const depth = this.nestingDepth + 1;
+		const rendered =
+			depth > MAX_NESTING_DEPTH
+				? undefined
+				: new LatexParser(source, this.layoutNodes, this.display && stackFractions, depth).render();
 		if (rendered === undefined) {
 			this.supported = false;
 			return source;
@@ -1486,6 +1509,9 @@ export interface RenderLatexOptions {
  * Returns undefined when the expression contains unsupported or malformed syntax.
  */
 export function renderLatex(source: string, options: RenderLatexOptions = {}): string | undefined {
+	if (RESERVED_CHARACTER_PATTERN.test(source)) {
+		return undefined;
+	}
 	const layoutNodes: LayoutNode[] = [];
 	const rendered = new LatexParser(source, layoutNodes, options.display === true).render();
 	if (rendered === undefined) {

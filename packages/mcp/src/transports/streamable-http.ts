@@ -41,7 +41,9 @@ export interface ConsumeSseOptions {
 export async function consumeSseStream(stream: ReadableStream<Uint8Array>, options: ConsumeSseOptions): Promise<void> {
 	const reader = stream.getReader();
 	const decoder = new TextDecoder();
-	let buffered = "";
+	// The unfinished line, in pieces as they arrived: joined only once complete, so a long line is read once.
+	let pending: string[] = [];
+	let pendingBytes = 0;
 	let eventName: string | undefined;
 	let eventId: string | undefined;
 	let dataLines: string[] = [];
@@ -87,22 +89,29 @@ export async function consumeSseStream(stream: ReadableStream<Uint8Array>, optio
 
 	// SSE lines end with CRLF, LF, or a lone CR.
 	let skipLeadingLf = false;
-	const consumeLines = () => {
+	const consumeLines = (text: string) => {
 		let start = 0;
-		for (let i = 0; i < buffered.length; i++) {
-			const char = buffered[i];
+		for (let i = 0; i < text.length; i++) {
+			const char = text[i];
 			if (char !== "\r" && char !== "\n") continue;
-			processLine(buffered.slice(start, i));
+			pending.push(text.slice(start, i));
+			const line = pending.join("");
+			pending = [];
+			pendingBytes = 0;
+			processLine(line);
 			if (char === "\r") {
-				if (i + 1 < buffered.length) {
-					if (buffered[i + 1] === "\n") i++;
+				if (i + 1 < text.length) {
+					if (text[i + 1] === "\n") i++;
 				} else {
 					skipLeadingLf = true;
 				}
 			}
 			start = i + 1;
 		}
-		buffered = buffered.slice(start);
+		if (start === text.length) return;
+		const rest = text.slice(start);
+		pending.push(rest);
+		pendingBytes += Buffer.byteLength(rest);
 	};
 
 	try {
@@ -115,16 +124,13 @@ export async function consumeSseStream(stream: ReadableStream<Uint8Array>, optio
 				if (text.startsWith("\n")) text = text.slice(1);
 				skipLeadingLf = false;
 			}
-			buffered += text;
-			consumeLines();
-			if (Buffer.byteLength(buffered) > maxEventBytes)
-				throw new Error(`MCP SSE event exceeds ${maxEventBytes} bytes`);
+			consumeLines(text);
+			if (pendingBytes > maxEventBytes) throw new Error(`MCP SSE event exceeds ${maxEventBytes} bytes`);
 		}
 		let tail = decoder.decode();
 		if (skipLeadingLf && tail.startsWith("\n")) tail = tail.slice(1);
-		buffered += tail;
-		consumeLines();
-		if (buffered) processLine(buffered);
+		consumeLines(tail);
+		if (pending.length > 0) processLine(pending.join(""));
 		dispatch();
 	} catch (error) {
 		// Releasing the lock alone leaves the response open; the original error wins over a failed cancel.

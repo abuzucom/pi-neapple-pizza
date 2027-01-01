@@ -77,8 +77,10 @@ export async function startOAuthCallbackServer<T>(
 
 	const server = createServer((request, response) => {
 		void (async () => {
-			const url = new URL(request.url ?? "/", "http://localhost");
-			if (request.method !== "GET" || url.pathname !== options.path) {
+			// Any local process can send a target that is no URL, such as `//`.
+			const target = request.url ?? "/";
+			const url = URL.canParse(target, "http://localhost") ? new URL(target, "http://localhost") : undefined;
+			if (request.method !== "GET" || url === undefined || url.pathname !== options.path) {
 				sendPage(response, 404, oauthErrorHtml("Callback route not found."));
 				return;
 			}
