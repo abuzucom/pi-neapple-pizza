@@ -106,6 +106,17 @@ class PiClientGatePathsTest(unittest.TestCase):
                                  "C:\\repo\\hooks\\gate.py")
         self.assertEqual(opened_path("/c/repo", windows=False), "/c/repo")
         self.assertEqual(opened_path("//c/repo", windows=True), "//c/repo")
+        self.assertEqual(opened_path("README.md", windows=True), "README.md")
+
+    def test_bare_home_shortcut_names_the_home_directory(self):
+        home = str(self.repository)
+        with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+            self.assertEqual(load_adapter().opened_path("~"), home)
+
+    def test_malformed_path_argument_keeps_its_arguments(self):
+        for arguments in ({}, {"path": 5}):
+            with self.subTest(arguments=arguments):
+                self.assertEqual(load_adapter().path_variants(arguments), [arguments])
 
 
 if __name__ == "__main__":
