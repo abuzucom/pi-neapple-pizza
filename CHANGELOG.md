@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.12] (2027-01-01)
+
+### Added
+
+- Add `.github/workflows/pi-harness.yml`.
+  The workflow builds, checks, and tests the pi packages on each pull request.
+
 ## [0.3.11] (2026-12-31)
 
 ### Security
