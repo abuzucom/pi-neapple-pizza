@@ -12,8 +12,8 @@ name: quality-review-pr
 # The caller never skips a head because a verdict check exists. Any workflow
 # with checks: write can publish one.
 #
-# The engine publishes a skipped check for a fork pull request and withholds
-# the provider key from it.
+# A fork pull request starts no review. The caller withholds the provider key
+# from it. The engine applies the same fork rule.
 
 on:
   workflow_run:
@@ -44,6 +44,7 @@ jobs:
       head_sha: ${{ steps.pr.outputs.head_sha }}
       head_repo_url: ${{ steps.pr.outputs.head_repo_url }}
       head_repo_full_name: ${{ steps.pr.outputs.head_repo_full_name }}
+      same_repository: ${{ steps.pr.outputs.same_repository }}
       tests_passed: ${{ steps.pr.outputs.tests_passed }}
       compliance_passed: ${{ steps.pr.outputs.compliance_passed }}
     steps:
@@ -94,7 +95,12 @@ jobs:
             const compliancePassed = await passed(
               'Immutable Compliance', 'pull_request_target');
 
+            const baseRepository = `${context.repo.owner}/${context.repo.repo}`;
+            const sameRepository =
+              headRepository.full_name.toLowerCase() === baseRepository.toLowerCase();
+
             core.setOutput('found', 'true');
+            core.setOutput('same_repository', sameRepository ? 'true' : 'false');
             core.setOutput('pr_number', String(pull.number));
             core.setOutput('base_sha', pull.base.sha);
             core.setOutput('head_sha', pull.head.sha);
@@ -107,6 +113,7 @@ jobs:
     needs: resolve
     if: >-
       needs.resolve.outputs.found == 'true' &&
+      needs.resolve.outputs.same_repository == 'true' &&
       needs.resolve.outputs.tests_passed == 'true' &&
       needs.resolve.outputs.compliance_passed == 'true'
     # The wrapper posts a pull request comment and publishes a check run.
@@ -135,6 +142,7 @@ jobs:
     needs: resolve
     if: >-
       needs.resolve.outputs.found == 'true' &&
+      needs.resolve.outputs.same_repository == 'true' &&
       needs.resolve.outputs.tests_passed == 'true' &&
       needs.resolve.outputs.compliance_passed == 'true'
     # The wrapper posts a pull request comment and publishes a check run.

@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.17] (2027-01-01)
+
+### Security
+
+- Start the quality and tests reviews only for a head in this repository.
+  `.github/workflows/quality-review-pr.yml` withholds the provider key from a fork.
+  The engine held the only fork rule for both reviews.
+
+### Removed
+
+- Remove the unused review files of the earlier security review:
+  `ci/build_pr_case.py`, `ci/call_model.py`, `ci/model_providers.json`,
+  `ci/run_model_command.py`, `scripts/check_pr_review_response.py`, and
+  `tests/test_check_pr_review_response.py`.
+  The pinned agents-personas engine supplies the adapter and the response checker.
+
 ## [0.3.16] (2027-01-01)
 
 ### Added
