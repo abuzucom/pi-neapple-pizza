@@ -8,18 +8,15 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW_PATH = ROOT / ".github" / "workflows" / "security-review-pr.yml"
-PINNED_COMMIT = "62851df1ef177593adbb9e06b223f5a6dce66fc0"
-FULL_SHA = re.compile(r"[0-9a-f]{40}")
-CI_ADAPTER_FILES = (
-    "ci/build_pr_case.py",
-    "ci/run_model_command.py",
-    "ci/call_model.py",
-    "ci/model_providers.json",
-    # Run by the reusable workflow from the caller's own checkout (not the
-    # separate .foucault checkout that holds AUDIT.md), so it must live in
-    # this repository's scripts/ directory, not ci/.
-    "scripts/check_pr_review_response.py",
+# agents-personas 1.19.1. The uses: pin and personas_ref must name this commit.
+PINNED_COMMIT = "e66cbfd223eecf1172cb9bcefe9e4f8038acb631"
+REUSABLE_WORKFLOW = (
+    "abuzucom/agents-personas/.github/workflows/foucault-security-review.yml"
 )
+RESOLVED_INPUTS = (
+    "pr_number", "base_sha", "head_sha", "head_repo_url", "head_repo_full_name",
+)
+FULL_SHA = re.compile(r"[0-9a-f]{40}")
 
 
 class SecurityReviewWiringTest(unittest.TestCase):
@@ -40,15 +37,12 @@ class SecurityReviewWiringTest(unittest.TestCase):
         self.assertIn("workflows: [Immutable Compliance]", self.text)
         self.assertIn("types: [completed]", self.text)
 
-    def test_review_job_pins_workflow_and_audit_to_the_same_commit(self):
+    def test_review_commit_pinning(self):
         review_job = self.workflow["jobs"]["review"]
         uses = review_job["uses"]
-        audit_ref = review_job["with"]["audit_ref"]
-        self.assertEqual(
-            uses,
-            f"abuzucom/foucault/.github/workflows/security-review.yml@{PINNED_COMMIT}",
-        )
-        self.assertEqual(audit_ref, PINNED_COMMIT)
+        personas_ref = review_job["with"]["personas_ref"]
+        self.assertEqual(uses, f"{REUSABLE_WORKFLOW}@{PINNED_COMMIT}")
+        self.assertEqual(personas_ref, PINNED_COMMIT)
         self.assertTrue(FULL_SHA.fullmatch(PINNED_COMMIT))
 
     def test_review_job_maps_only_the_provider_secret(self):
@@ -75,12 +69,17 @@ class SecurityReviewWiringTest(unittest.TestCase):
         self.assertEqual(action, "actions/github-script")
         self.assertTrue(FULL_SHA.fullmatch(revision.split()[0]))
 
-    def test_ci_adapter_files_referenced_by_the_workflow_exist(self):
-        self.assertIn("python3 ci/call_model.py", self.text)
-        for relative_path in CI_ADAPTER_FILES:
-            self.assertTrue(
-                (ROOT / relative_path).is_file(),
-                f"missing vendored adapter file: {relative_path}",
+    def test_old_reviewer_absent(self):
+        self.assertNotIn("abuzucom/foucault/", self.text)
+        self.assertNotIn("audit_ref", self.text)
+        self.assertNotIn("model_call_command", self.text)
+
+    def test_review_passes_resolved_pull(self):
+        review_inputs = self.workflow["jobs"]["review"]["with"]
+        for name in RESOLVED_INPUTS:
+            self.assertEqual(
+                review_inputs[name],
+                f"${{{{ needs.resolve-pr.outputs.{name} }}}}",
             )
 
 

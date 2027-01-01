@@ -1,5 +1,13 @@
 name: security-review-pr
 
+# Runs the abuzucom/agents-personas foucault security review on this
+# repository's pull requests. The wrapper loads the engine, the foucault
+# policy, and the model adapter from the pinned agents-personas commit.
+#
+# The workflow_run trigger keeps this caller on default branch code. A pull
+# request cannot edit the reviewer. The caller never skips a head because a
+# verdict check exists. Any workflow with checks: write can publish one.
+
 on:
   workflow_run:
     workflows: [Immutable Compliance]
@@ -81,11 +89,11 @@ jobs:
   review:
     needs: resolve-pr
     if: needs.resolve-pr.result == 'success' && needs.resolve-pr.outputs.same_repository == 'true'
-    uses: abuzucom/foucault/.github/workflows/security-review.yml@62851df1ef177593adbb9e06b223f5a6dce66fc0
+    # agents-personas 1.19.1. Keep the uses: pin and personas_ref on the same
+    # commit.
+    uses: abuzucom/agents-personas/.github/workflows/foucault-security-review.yml@e66cbfd223eecf1172cb9bcefe9e4f8038acb631
     with:
-      # Foucault 3.3.10 policy revision.
-      audit_ref: "62851df1ef177593adbb9e06b223f5a6dce66fc0"
-      model_call_command: "python3 ci/call_model.py"
+      personas_ref: "e66cbfd223eecf1172cb9bcefe9e4f8038acb631"
       pr_comment: true
       fail_on_block: true
       pr_number: ${{ needs.resolve-pr.outputs.pr_number }}

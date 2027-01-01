@@ -47,6 +47,7 @@ No claim identifies the policy revision as the latest hosted revision.
 | D039 | Bind each broker answer to its request and fix the interpreter names. | A stale answer or an environment value cannot allow a call. | Implemented |
 | D040 | Judge the path that pi opens and deny `file://` paths. | pi rewrites a path argument after the gate reads it. | Implemented |
 | D041 | Update `cross-spawn`, `minimatch`, `semver`, `undici`, and `vite` past the imported versions. | The v1.5.2 pins carry critical and high severity advisories. `minimatch` 11.0.25 stays ahead of upstream v1.12.0. | Implemented |
+| D042 | Call the `abuzucom/agents-personas` v1.19.1 reviews without a verdict prefilter. | The agents v2.92.0 callers skip a judged head. The agents-personas migration guide prohibits that skip. D011 removes it here. | Implemented |
 
 ## Planned harness boundaries
 

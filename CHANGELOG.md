@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.16] (2027-01-01)
+
+### Added
+
+- Add the euler quality review and the freeman tests review in
+  `.github/workflows/quality-review-pr.yml`.
+  Both start when `Convention Sync Check` and `Immutable Compliance` pass.
+- Add `tests/test_quality_review_wiring.py`.
+
+### Fixed
+
+- Call the foucault security review from `abuzucom/agents-personas` v1.19.1.
+  The `abuzucom/foucault` repository no longer resolves.
+  Every review run since 2026-12-29 failed before its first job.
+
+### Changed
+
+- Describe all three reviews in `docs/pr-security-review.md`.
+- Check the new review source in `tests/test_security_review_wiring.py`.
+
 ## [0.3.15] (2027-01-01)
 
 ### Security
