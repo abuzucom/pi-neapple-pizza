@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.19] (2027-01-01)
+
+### Added
+
+- Add a Roadmap section to the README. It links the task index in the GitHub
+  issues.
+
 ## [0.3.18] (2027-01-01)
 
 ### Fixed

@@ -55,3 +55,14 @@ Retain junction rejection on Windows.
 The regression suite also requires Node.js for workflow JavaScript execution.
 Native client adapters inspect observable shell and file tools.
 Consult `docs/gate-threat-model.md` for consent and hosted-tool limitations.
+
+## Roadmap
+
+The roadmap lives in GitHub issues. The [task index](https://github.com/abuzucom/pi-neapple-pizza/issues/20) shows
+which tasks can start now. The stages run in this order:
+
+1. [SYNC](https://github.com/abuzucom/pi-neapple-pizza/issues/21):
+   the mirror runs a current pi version with the organization's stricter
+   rules.
+2. [HARNESS](https://github.com/abuzucom/pi-neapple-pizza/issues/22):
+   the operating system limits what the agent can reach.
