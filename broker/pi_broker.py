@@ -47,6 +47,8 @@ BROKER = Path(__file__).resolve()
 ADAPTER = HOOKS / "pi_client_gate.py"
 MAX_REQUEST_BYTES = 65536
 MAX_REASON_CHARACTERS = 512
+MAX_IDENTIFIER_CHARACTERS = 128
+REQUEST_IDENTIFIER_FIELD = "requestId"
 MAX_CONTEXT_CHARACTERS = 8192
 MAX_AUDIT_LINE_BYTES = 65536
 MAX_APPROVAL_RECORDS = 4096
@@ -277,6 +279,23 @@ def validate_request(request: dict) -> dict:
     return {"tool": tool, "arguments": arguments, "cwd": resolved}
 
 
+def read_identifier(request: dict) -> dict:
+    """Return the answer fields that name the request.
+
+    The client matches an answer to its own request through this value. The
+    request digest excludes it. A repeated request therefore keeps its digest.
+    A request without the field gets an answer without it.
+    """
+    if REQUEST_IDENTIFIER_FIELD not in request:
+        return {}
+    identifier = request[REQUEST_IDENTIFIER_FIELD]
+    if not isinstance(identifier, str) or not identifier.isascii() \
+            or not identifier.isprintable() \
+            or not 0 < len(identifier) <= MAX_IDENTIFIER_CHARACTERS:
+        raise ValueError("the request identifier is malformed")
+    return {REQUEST_IDENTIFIER_FIELD: identifier}
+
+
 def load_adapter():
     """Return the adapter module that runs the canonical gates."""
     if str(HOOKS) not in sys.path:
@@ -499,6 +518,7 @@ def decide_command(request: dict) -> int:
     if chain_failure:
         failure = chain_failure
     validated = validate_request(request)
+    identifier = read_identifier(request)
     digest = request_digest(validated)
     token = request.get("approval")
     consumed = False
@@ -524,7 +544,7 @@ def decide_command(request: dict) -> int:
     print(json.dumps({"decision": decision, "reason": reason[:MAX_REASON_CHARACTERS],
                       "context": context[:MAX_CONTEXT_CHARACTERS],
                       "warning": warning[:MAX_CONTEXT_CHARACTERS],
-                      "record": record["request"]}))
+                      "record": record["request"], **identifier}))
     return 0 if decision in ("allow", "ask") else 2
 
 

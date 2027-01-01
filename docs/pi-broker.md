@@ -102,6 +102,11 @@ echo '{"tool":"bash","arguments":{"command":"echo hello"},"cwd":"/path"}' \
 The answer names the decision, the reason, the canonical consent text when
 the decision is an ask, and the digest of the request record.
 
+A request can carry a `requestId` of 1 to 128 printable ASCII characters. The
+answer then returns the same value. The request digest excludes it. A malformed
+value denies the request. The pi extension sends a fresh value with each
+request. It blocks an allow or an ask that does not return that value.
+
 ## Decisions
 
 | ID | Decision | Status |
