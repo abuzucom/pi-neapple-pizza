@@ -142,7 +142,7 @@ export function tokenize(text: string): string[] {
 	const normalized = text
 		.normalize("NFC")
 		.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-		.replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+		.replace(/(?<=[A-Z])(?=[A-Z][a-z])/g, " ")
 		.toLowerCase()
 		.replace(/[^\p{L}\p{M}\p{N}]+/gu, " ");
 	// The segmenter costs about 15 times a split. Plain ASCII splits into the same words at spaces, so only other

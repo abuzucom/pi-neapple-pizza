@@ -114,7 +114,7 @@
       function buildActivePathIds(targetId) {
         const ids = new Set();
         let current = byId.get(targetId);
-        while (current) {
+        while (current && !ids.has(current.id)) {
           ids.add(current.id);
           // Stop if no parent or self-referencing (root)
           if (!current.parentId || current.parentId === current.id) {
@@ -130,8 +130,10 @@
        */
       function getPath(targetId) {
         const path = [];
+        const seen = new Set();
         let current = byId.get(targetId);
-        while (current) {
+        while (current && !seen.has(current.id)) {
+          seen.add(current.id);
           path.push(current);
           // Stop if no parent or self-referencing (root)
           if (!current.parentId || current.parentId === current.id) {
@@ -361,8 +363,10 @@
        * patch the prompt, so they render as updates instead of a full prompt.
        */
       function isLeadingSystemEntry(entry) {
-        let current = entry.parentId && entry.parentId !== entry.id ? byId.get(entry.parentId) : undefined;
-        while (current) {
+        const seen = new Set([entry.id]);
+        let current = entry.parentId ? byId.get(entry.parentId) : undefined;
+        while (current && !seen.has(current.id)) {
+          seen.add(current.id);
           if (carriesSystemState(current)) return false;
           if (!current.parentId || current.parentId === current.id) break;
           current = byId.get(current.parentId);

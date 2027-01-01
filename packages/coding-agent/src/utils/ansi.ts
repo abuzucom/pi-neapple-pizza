@@ -42,6 +42,19 @@ const CSI_FINAL = "[\\dA-PR-TZcf-nq-uy=><~]";
 // Complete sequences. OSC is non-greedy until the first ST.
 const ansiRegex = new RegExp(`(?:${OSC_START}[\\s\\S]*?${ST})|${CSI_START}${CSI_FINAL}`, "g");
 
+// The same without OSC, for text that holds no ST.
+const ansiWithoutOscRegex = new RegExp(`${CSI_START}${CSI_FINAL}`, "g");
+
+/** The position after the last string terminator of `value`, 0 without one. */
+function endOfLastTerminator(value: string): number {
+	return Math.max(value.lastIndexOf("\u0007") + 1, value.lastIndexOf("\u009C") + 1, endOfLastEscapeTerminator(value));
+}
+
+function endOfLastEscapeTerminator(value: string): number {
+	const start = value.lastIndexOf("\u001B\\");
+	return start < 0 ? 0 : start + 2;
+}
+
 // Unfinished sequence at the end of the text: OSC without its ST (a trailing ESC may start ESC\),
 // or CSI without its final byte.
 const unfinishedAnsiAtEndRegex = new RegExp(
@@ -81,5 +94,7 @@ export function stripAnsi(value: string): string {
 	// Even though the regex is global, we don't need to reset the `.lastIndex`
 	// because unlike `.exec()` and `.test()`, `.replace()` does it automatically
 	// and doing it manually has a performance penalty.
-	return value.replace(ansiRegex, "");
+	// After the last terminator no OSC can complete. Looking for its end from every start there would take quadratic time.
+	const split = endOfLastTerminator(value);
+	return value.slice(0, split).replace(ansiRegex, "") + value.slice(split).replace(ansiWithoutOscRegex, "");
 }

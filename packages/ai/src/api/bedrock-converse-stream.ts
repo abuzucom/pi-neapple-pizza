@@ -139,6 +139,31 @@ const THINKING_BINDING_CONTROLS_BETA = "thinking-binding-controls-2026-08-01";
 /** Matches the placeholder the Anthropic API path uses for redacted thinking. */
 const REDACTED_THINKING_PLACEHOLDER = "[Reasoning redacted]";
 
+function isNodeRuntime(): boolean {
+	return typeof process !== "undefined" && Boolean(process.versions?.node || process.versions?.bun);
+}
+
+/** Selects the HTTP handler for a configured proxy or for HTTP/1.1. Throws for a proxy variable it cannot use. */
+function configureRequestHandler(
+	config: BedrockRuntimeClientConfig,
+	baseUrl: string,
+	env: ProviderEnv | undefined,
+): void {
+	const proxyUrl = resolveHttpProxyUrlForTarget(baseUrl, env);
+	if (proxyUrl) {
+		// Bedrock runtime uses NodeHttp2Handler by default since v3.798.0, which is based
+		// on `http2` module and has no support for http agent.
+		// Use NodeHttpHandler to support HTTP(S) proxy agents.
+		config.requestHandler = new NodeHttpHandler({
+			httpAgent: new HttpProxyAgent(proxyUrl),
+			httpsAgent: new HttpsProxyAgent(proxyUrl) as unknown as HttpsAgent,
+		});
+	} else if (getProviderEnvValue("AWS_BEDROCK_FORCE_HTTP1", env) === "1") {
+		// Some custom endpoints require HTTP/1.1 instead of HTTP/2
+		config.requestHandler = new NodeHttpHandler();
+	}
+}
+
 export const stream: StreamFunction<"bedrock-converse-stream", BedrockOptions> = (
 	model: Model<"bedrock-converse-stream">,
 	context: TranscriptContext,
@@ -205,7 +230,7 @@ export const stream: StreamFunction<"bedrock-converse-stream", BedrockOptions> =
 		const useBearerToken = bearerToken !== undefined && !skipAuth;
 
 		// in Node.js/Bun environment only
-		if (typeof process !== "undefined" && (process.versions?.node || process.versions?.bun)) {
+		if (isNodeRuntime()) {
 			// Region resolution: ARN-embedded > explicit option > env vars > SDK default chain.
 			// When the model ID is an inference profile ARN, extract the region from it.
 			// This avoids conflicts with AWS_REGION set for other services.
@@ -232,20 +257,6 @@ export const stream: StreamFunction<"bedrock-converse-stream", BedrockOptions> =
 			if (!skipAuth && credentials && !optionsProfile) {
 				config.credentials = credentials;
 			}
-
-			const proxyUrl = resolveHttpProxyUrlForTarget(model.baseUrl, options.env);
-			if (proxyUrl) {
-				// Bedrock runtime uses NodeHttp2Handler by default since v3.798.0, which is based
-				// on `http2` module and has no support for http agent.
-				// Use NodeHttpHandler to support HTTP(S) proxy agents.
-				config.requestHandler = new NodeHttpHandler({
-					httpAgent: new HttpProxyAgent(proxyUrl),
-					httpsAgent: new HttpsProxyAgent(proxyUrl) as unknown as HttpsAgent,
-				});
-			} else if (getProviderEnvValue("AWS_BEDROCK_FORCE_HTTP1", options.env) === "1") {
-				// Some custom endpoints require HTTP/1.1 instead of HTTP/2
-				config.requestHandler = new NodeHttpHandler();
-			}
 		} else {
 			// Non-Node environment (browser): fall back to us-east-1 since
 			// there's no config file resolution available.
@@ -264,6 +275,8 @@ export const stream: StreamFunction<"bedrock-converse-stream", BedrockOptions> =
 
 		try {
 			const supportsStrictMode = model.compat?.supportsStrictMode ?? false;
+			// Inside the try: an unusable proxy variable throws, and the stream has to report it.
+			if (isNodeRuntime()) configureRequestHandler(config, model.baseUrl, options.env);
 			const client = new BedrockRuntimeClient(config);
 			let observedRawResponse = false;
 			if (options.onResponse) {
