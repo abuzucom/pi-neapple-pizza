@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "pi-harness.yml"
 PINNED_ACTION = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$")
 REQUIRED_COMMANDS = (
+    "sudo apt-get install --yes --no-install-recommends ripgrep fd-find",
+    "npm --prefix packages/env run build:daemon",
     "npm ci --ignore-scripts",
     "npm run hydrate:model-data",
     "npm run build:offline",

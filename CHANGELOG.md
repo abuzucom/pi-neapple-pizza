@@ -7,6 +7,8 @@
 - Add `.github/workflows/pi-harness.yml`.
   The workflow builds, checks, and tests the pi packages on each pull request
   and on each push to a `fix/` or `chore/` branch.
+  It installs `ripgrep` and `fd-find` and builds the `pi-env` daemon, which
+  the package tests require.
 
 ## [0.3.16] (2027-01-01)
 
