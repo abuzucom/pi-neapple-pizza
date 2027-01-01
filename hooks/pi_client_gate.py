@@ -23,6 +23,7 @@ arguments, and the session working directory.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -52,6 +53,12 @@ TOOL_GATES = {
 }
 SHELL_TOOLS = frozenset({"bash", "powershell"})
 READ_ONLY_TOOLS = frozenset({"read", "find", "grep", "ls"})
+# pi replaces each of these spaces with an ordinary space.
+UNICODE_SPACES = re.compile("[\u00a0\u2000-\u200a\u202f\u205f\u3000]")
+WINDOWS_SHELL_PATH = re.compile(r"/(?:mnt/|cygdrive/)?([A-Za-z])(?:/(.*))?", re.DOTALL)
+FILE_ADDRESS_PREFIX = "file://"
+FILE_ADDRESS_REASON = ("the path is a file address that the gate cannot inspect. "
+                       "Use the plain path of the file")
 
 
 def bounded_reason(text: str) -> str:
@@ -95,6 +102,62 @@ def session_directory(value: object) -> str:
     if not Path(value).is_dir():
         raise ValueError("the session working directory cannot be inspected")
     return os.path.realpath(value)
+
+
+def windows_path(path: str) -> str:
+    """Return the drive path that pi opens for a Windows shell path."""
+    if path.startswith("//") or "\\" in path:
+        return path
+    match = WINDOWS_SHELL_PATH.fullmatch(path)
+    if match is None:
+        return path
+    suffix = (match.group(2) or "").replace("/", "\\")
+    return f"{match.group(1).upper()}:\\{suffix}"
+
+
+def opened_path(path: str, windows: bool = os.name == "nt") -> str:
+    """Return the path that the pi file tools open for a path argument.
+
+    The steps follow `normalizePath` in
+    `packages/coding-agent/src/utils/paths.ts`, except for file addresses. A
+    gate that reads only the written path judges another file than pi opens.
+    """
+    opened = UNICODE_SPACES.sub(" ", path)
+    if opened.startswith("@"):
+        opened = opened[1:]
+    if windows:
+        opened = windows_path(opened)
+    home = os.path.expanduser("~")
+    if opened == "~":
+        return home
+    if opened.startswith("~/") or (windows and opened.startswith("~\\")):
+        return os.path.join(home, opened[2:])
+    return opened
+
+
+def path_variants(arguments: dict) -> list:
+    """Return the arguments as written, then with the path that pi opens.
+
+    The written form stays in the list, because later pi releases keep a
+    leading `@` and Unicode spaces.
+    """
+    path = arguments.get("path")
+    if not isinstance(path, str):
+        return [arguments]
+    opened = opened_path(path)
+    if opened == path:
+        return [arguments]
+    return [arguments, {**arguments, "path": opened}]
+
+
+def names_file_address(arguments: dict) -> bool:
+    """Return whether pi would decode the path argument as a file address.
+
+    The decoding drops characters and resolves escapes. A second decoder here
+    could disagree with pi, so the adapter refuses the form.
+    """
+    path = arguments.get("path")
+    return isinstance(path, str) and opened_path(path).startswith(FILE_ADDRESS_PREFIX)
 
 
 def canonical_input(tool: str, arguments: dict) -> dict:
@@ -203,6 +266,23 @@ def check_adoption() -> str:
     return bounded_reason(result.stderr.strip() or "the gate-adoption checker rejected the set")
 
 
+def run_gates(gates: tuple, tool_name: str, inputs: list, cwd: str) -> tuple:
+    """Return the strictest decision of every gate for every input.
+
+    A deny wins over an ask, so a person never accepts an act that the gates
+    deny for another form of its path.
+    """
+    asked = None
+    for tool_input in inputs:
+        for gate in gates:
+            decision, reason, _context = run_gate(gate, tool_name, tool_input, cwd)
+            if decision == "deny":
+                return decision, reason
+            if decision == "ask" and asked is None:
+                asked = (decision, reason)
+    return asked or ("allow", "")
+
+
 def inspect_tool(tool: str, arguments: dict, cwd: str) -> tuple:
     """Return the canonical decision and reason for one pi tool call.
 
@@ -216,6 +296,8 @@ def inspect_tool(tool: str, arguments: dict, cwd: str) -> tuple:
     failure = check_adoption()
     if failure and tool not in READ_ONLY_TOOLS:
         return "deny", failure
+    if tool not in SHELL_TOOLS and names_file_address(arguments):
+        return "deny", FILE_ADDRESS_REASON
     tool_input = canonical_input(tool, arguments)
     decision, reason, _context = run_gate(BRANCH_GATE, canonical_tool, tool_input, cwd)
     if decision in ("deny", "ask"):
@@ -224,11 +306,9 @@ def inspect_tool(tool: str, arguments: dict, cwd: str) -> tuple:
         decision, reason, _context = run_gate(IDENTITY_GATE, canonical_tool, tool_input, cwd)
         if decision in ("deny", "ask"):
             return decision, reason
-    for gate in gates:
-        decision, reason, _context = run_gate(gate, canonical_tool, tool_input, cwd)
-        if decision in ("deny", "ask"):
-            return decision, reason
-    return "allow", ""
+        return run_gates(gates, canonical_tool, [tool_input], cwd)
+    inputs = [canonical_input(tool, variant) for variant in path_variants(arguments)]
+    return run_gates(gates, canonical_tool, inputs, cwd)
 
 
 def inspect_session(cwd: str) -> tuple:

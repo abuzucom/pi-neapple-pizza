@@ -44,6 +44,7 @@ No claim identifies the policy revision as the latest hosted revision.
 | D036 | Decide pi tool calls through the broker in `broker/pi_broker.py`. | The broker pins the decision path, records every decision outside the repository, and consumes one approval per act. | Implemented |
 | D037 | Accept a gate ask only in the pi terminal interface. | The extension repeats the broker decision after an accept and leaves the `approve` command unused. | Implemented |
 | D038 | Pin `ws` to 8.23.4 ahead of upstream and override the `miniflare` pin. | The upstream 8.21.0 pin carries five high severity denial-of-service advisories. | Implemented |
+| D040 | Judge the path that pi opens and deny `file://` paths. | pi rewrites a path argument after the gate reads it. | Implemented |
 
 ## Planned harness boundaries
 
@@ -210,6 +211,10 @@ The coupled client changes activate in one complete transaction.
   The extension asks the broker again after an accept.
   RPC, JSON, and print sessions block every ask.
   The broker keeps its `approve` command and approval store.
+- D040 repeats the path steps of the pi file tools before the gates run.
+  The gates judge the written path and the opened path.
+  A `file://` path denies, because a second decoder could disagree with pi.
+  Compare `opened_path` with `normalizePath` at each runtime update.
 - The pi gate shard runs alone with the resource timeout.
   Every decision spawns the canonical gates as separate processes.
 - The adapter gates tool calls only.

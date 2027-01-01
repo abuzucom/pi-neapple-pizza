@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.13] (2027-01-01)
+
+### Security
+
+- Judge the path that pi opens in `hooks/pi_client_gate.py`.
+  pi strips one leading `@`, replaces Unicode spaces, expands `~`, and
+  converts Windows shell paths before it opens a file.
+  The gates read only the written path and allowed protected files.
+- Deny a `file://` path in `hooks/pi_client_gate.py`.
+  An encoded character hid a protected name from the gates.
+- Let a deny win over an ask when the two forms of a path differ.
+- Add `tests/test_pi_client_gate_paths.py`.
+
 ## [0.3.11] (2026-12-31)
 
 ### Security

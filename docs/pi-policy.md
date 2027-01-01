@@ -50,6 +50,12 @@ gate reads the request.
 A pi `path` becomes the canonical `file_path`.
 A pi `newText` becomes the canonical `new_string`.
 
+pi changes some paths before it opens a file.
+It strips one leading `@`, replaces Unicode spaces, and expands `~`.
+On Windows it also converts paths such as `/c/repo`.
+The gates judge the written path and the opened path.
+A `file://` path denies. Use the plain path instead.
+
 ## Session start
 
 The session start runs `enforce_branch_name.py` and `enforce_git_identity.py`
