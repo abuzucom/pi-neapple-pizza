@@ -53,7 +53,8 @@ function setPath(node: ExprNode): StoreWrite {
 
 describe("recorded expressions", () => {
 	it("render nested replacePrefix nodes with a linear number of parameters", () => {
-		const sql = new TableSql(TABLE, ["id", "path"].map((name) => ({ name, type: "str" as const })), [], ["id"]);
+		const columns = ["id", "path"].map((name) => ({ name, type: "str" as const }));
+		const sql = new TableSql(TABLE, columns, [], ["id"]);
 		const depth = 10;
 		const { params } = sql.update({ path: nestedPrefixes(depth) }, ["a"], new Map());
 		expect(params.length).toBeLessThan(depth * 10);
