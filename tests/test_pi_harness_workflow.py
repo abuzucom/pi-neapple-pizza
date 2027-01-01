@@ -11,7 +11,7 @@ REQUIRED_COMMANDS = (
     "sudo apt-get install --yes --no-install-recommends ripgrep fd-find",
     "npm --prefix packages/env run build:daemon",
     "npm ci --ignore-scripts",
-    "npm run hydrate:model-data",
+    "node scripts/hydrate-pinned-model-catalog.mjs",
     "npm run build:offline",
     "node scripts/biome-check.mjs",
     "npx --no-install tsc --noEmit",
@@ -54,6 +54,11 @@ class PiHarnessWorkflowTest(unittest.TestCase):
     def test_checks_never_rewrite_files(self):
         """A write flag would hide a formatting failure."""
         self.assertNotIn("--write", self.text)
+
+    def test_uses_no_live_model_catalog(self):
+        """A live catalog is unverified and changes results between runs."""
+        self.assertNotIn("hydrate:model-data", self.text)
+        self.assertNotIn("generate-models", self.text)
 
     def test_uses_an_untrusted_event_with_read_only_access(self):
         """Pull request code runs without a write token."""

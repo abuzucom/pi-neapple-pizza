@@ -9,6 +9,9 @@
   and on each push to a `fix/` or `chore/` branch.
   It installs `ripgrep` and `fd-find` and builds the `pi-env` daemon, which
   the package tests require.
+- Add `scripts/hydrate-pinned-model-catalog.mjs`.
+  The workflow builds from the model catalog revision that
+  `nix/model-catalog.json` pins by its SHA-256 digest.
 
 ## [0.3.16] (2027-01-01)
 

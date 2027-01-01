@@ -44,8 +44,9 @@ jobs:
       - name: Build the env daemon
         run: npm --prefix packages/env run build:daemon
       # Git ignores the model catalog data. The offline build requires it.
-      - name: Download model catalog data
-        run: npm run hydrate:model-data
+      # nix/model-catalog.json pins the revision by its SHA-256 digest.
+      - name: Download the pinned model catalog
+        run: node scripts/hydrate-pinned-model-catalog.mjs
       - name: Build packages
         id: build
         run: npm run build:offline

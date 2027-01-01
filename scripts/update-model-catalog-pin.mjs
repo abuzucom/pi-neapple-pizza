@@ -10,13 +10,14 @@ import { readModelDataProviderIds } from "../packages/ai/scripts/model-data.ts";
 
 // Request the typed catalog; its bytes are what a revision hashes.
 const MODEL_TYPES = "types=chat,image,classifier";
-const REVISION_RE = /^sha256-[0-9a-f]{64}$/;
+export const REVISION_RE =/^sha256-[0-9a-f]{64}$/;
 
 function sha256(bytes) {
 	return `sha256-${createHash("sha256").update(bytes).digest("hex")}`;
 }
 
-async function fetchRevision(revision) {
+/** Return the bytes of one immutable catalog revision after verifying their SHA-256. */
+export async function fetchRevision(revision) {
 	const response = await fetch(`https://pi.dev/api/models/revisions/${revision}?${MODEL_TYPES}`);
 	if (!response.ok) throw new Error(`Catalog revision ${revision} is unavailable: HTTP ${response.status}`);
 	const bytes = Buffer.from(await response.arrayBuffer());
