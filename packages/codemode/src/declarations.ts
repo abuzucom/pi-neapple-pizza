@@ -10,6 +10,9 @@ const INDENT = "  ";
 export const DEFAULT_INPUT_SCHEMA_MAX_CHARS = 16_000;
 /** Local `$ref` expansions per rendered schema, so shared definitions cannot blow up the output. */
 const MAX_REF_EXPANSIONS = 32;
+/** Nesting and number of subschemas rendered per schema; what lies beyond renders as `unknown`. */
+const MAX_TYPE_DEPTH = 64;
+const MAX_TYPE_NODES = 20_000;
 /** JSON Schema keywords with a number or string value shown as `@keyword value` property tags. */
 const TAG_KEYWORDS = [
 	"minimum",
@@ -137,7 +140,7 @@ function union(types: string[]): string {
  * and renders as `unknown` if it is still too long.
  */
 export function schemaToType(schema: CodemodeJsonSchema, options: { maxChars?: number } = {}): string {
-	const render = (tags: boolean) => toType(schema, { root: schema, resolving: new Set(), expansions: 0, tags });
+	const render = (tags: boolean) => toType(schema, { root: schema, resolving: new Set(), expansions: 0, depth: 0, nodes: 0, tags });
 	const type = render(true);
 	if (options.maxChars === undefined || type.length <= options.maxChars) return type;
 	const untagged = render(false);
@@ -149,6 +152,9 @@ interface SchemaContext {
 	/** References being expanded on the current path, to stop at recursive types. */
 	resolving: Set<string>;
 	expansions: number;
+	/** Subschemas open on the current path, and rendered so far. */
+	depth: number;
+	nodes: number;
 	/** Whether property comments include constraint tags. */
 	tags: boolean;
 }
@@ -181,6 +187,18 @@ export function resolveSchemaRef(ref: string, root: unknown): CodemodeJsonSchema
 }
 
 function toType(schema: CodemodeJsonSchema, context: SchemaContext): string {
+	if (context.depth >= MAX_TYPE_DEPTH || context.nodes >= MAX_TYPE_NODES) return "unknown";
+	context.depth++;
+	context.nodes++;
+	try {
+		return subschemaType(schema, context);
+	} finally {
+		context.depth--;
+	}
+}
+
+/** The type of one subschema; its members go through `toType`, which bounds them. */
+function subschemaType(schema: CodemodeJsonSchema, context: SchemaContext): string {
 	if (schema === true) return "unknown";
 	if (schema === false) return "never";
 	if (typeof schema !== "object" || schema === null || Array.isArray(schema)) return "unknown";
@@ -213,7 +231,9 @@ function toType(schema: CodemodeJsonSchema, context: SchemaContext): string {
 	}
 
 	const type = schema.type;
-	if (Array.isArray(type)) return union(type.map((entry) => toType({ ...schema, type: entry }, context)));
+	if (Array.isArray(type)) {
+		return union([...new Set(type)].map((entry) => toType({ ...schema, type: entry }, context)));
+	}
 	switch (type) {
 		case "string":
 			return "string";

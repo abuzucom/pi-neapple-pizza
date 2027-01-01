@@ -207,9 +207,12 @@ function scalarType(column: ColumnRecord): "str" | "int" | "num" | "bool" {
 }
 
 const COMPARISONS = ["eq", "ne", "lt", "lte", "gt", "gte"] as const;
+/** Nesting of a recorded condition or expression. Peers write these, and rendering them recurses. */
+const MAX_NODE_DEPTH = 100;
 
 /** A recorded condition: well-formed nodes over recorded scalar columns (and the row's `$v`). */
-function checkWhere(record: TableRecord, node: unknown, what: string): asserts node is WhereNode {
+function checkWhere(record: TableRecord, node: unknown, what: string, depth = 0): asserts node is WhereNode {
+	if (depth > MAX_NODE_DEPTH) throw invalid("args", `${what}: a condition nested too deeply`);
 	const refuse = (): never => {
 		throw invalid("args", `${what}: a malformed condition`);
 	};
@@ -223,8 +226,8 @@ function checkWhere(record: TableRecord, node: unknown, what: string): asserts n
 	};
 	if (op === "and" || op === "or") {
 		if (!Array.isArray(operand)) return refuse();
-		for (const each of operand) checkWhere(record, each, what);
-	} else if (op === "not") checkWhere(record, operand, what);
+		for (const each of operand) checkWhere(record, each, what, depth + 1);
+	} else if (op === "not") checkWhere(record, operand, what, depth + 1);
 	else if (op === "isNull") column(operand);
 	else if (op === "inArray" || op === "prefix" || (COMPARISONS as readonly string[]).includes(op)) {
 		if (!Array.isArray(operand) || operand.length !== 2) return refuse();
@@ -238,7 +241,8 @@ function checkWhere(record: TableRecord, node: unknown, what: string): asserts n
 const OPERATIONS = ["add", "sub", "max", "min", "concat", "coalesce"] as const;
 
 /** A recorded expression: scalars, `null`, JSON literals, recorded columns and the vocabulary's operations. */
-function checkExpr(record: TableRecord, node: unknown, what: string): asserts node is ExprNode {
+function checkExpr(record: TableRecord, node: unknown, what: string, depth = 0): asserts node is ExprNode {
+	if (depth > MAX_NODE_DEPTH) throw invalid("args", `${what}: an expression nested too deeply`);
 	if (node === null || isScalar(node)) return;
 	const refuse = (): never => {
 		throw invalid("args", `${what}: a malformed expression`);
@@ -252,14 +256,14 @@ function checkExpr(record: TableRecord, node: unknown, what: string): asserts no
 	if (op === "json") return;
 	if (!Array.isArray(operand)) return refuse();
 	if ((OPERATIONS as readonly string[]).includes(op) && operand.length === 2) {
-		for (const each of operand) checkExpr(record, each, what);
+		for (const each of operand) checkExpr(record, each, what, depth + 1);
 	} else if (op === "replacePrefix" && operand.length === 3) {
-		checkExpr(record, operand[0], what);
+		checkExpr(record, operand[0], what, depth + 1);
 		if (typeof operand[1] !== "string" || typeof operand[2] !== "string") refuse();
 	} else if (op === "when" && operand.length === 3) {
-		checkWhere(record, operand[0], what);
-		checkExpr(record, operand[1], what);
-		checkExpr(record, operand[2], what);
+		checkWhere(record, operand[0], what, depth + 1);
+		checkExpr(record, operand[1], what, depth + 1);
+		checkExpr(record, operand[2], what, depth + 1);
 	} else refuse();
 }
 
