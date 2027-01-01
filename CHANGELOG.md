@@ -20,6 +20,29 @@
   `package-lock.json`.
   The update fixes GHSA-p4f5-76q4-ffq7.
 
+## [0.3.12] (2027-01-01)
+
+### Security
+
+- Select the broker interpreter by a fixed name in
+  `integrations/pi/agents-gate.ts`.
+  `PI_POLICY_PYTHON` accepts `python` and `python3`.
+  The extension skips relative `PATH` entries and entries below the repository.
+  Any other value blocks every call.
+- Bind each broker answer to its request.
+  The extension sends a fresh `requestId` and `broker/pi_broker.py` returns it.
+  An allow or an ask without that value blocks the call.
+
+### Changed
+
+- Describe `.pi/settings.json`, project trust, `--no-approve`, and
+  `--no-extensions` in `integrations/pi/README.md` and in the extension.
+- Extend `integrations/pi/agents-gate.test.ts`.
+  The allow case and the session start case read the broker record.
+  New cases cover a session start deny, broker failures, mismatched answers,
+  and the interpreter search.
+- Add `tests/test_pi_broker_request_identifier.py`.
+
 ## [0.3.11] (2026-12-31)
 
 ### Security

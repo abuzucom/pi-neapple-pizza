@@ -44,6 +44,7 @@ No claim identifies the policy revision as the latest hosted revision.
 | D036 | Decide pi tool calls through the broker in `broker/pi_broker.py`. | The broker pins the decision path, records every decision outside the repository, and consumes one approval per act. | Implemented |
 | D037 | Accept a gate ask only in the pi terminal interface. | The extension repeats the broker decision after an accept and leaves the `approve` command unused. | Implemented |
 | D038 | Pin `ws` to 8.23.4 ahead of upstream and override the `miniflare` pin. | The upstream 8.21.0 pin carries five high severity denial-of-service advisories. | Implemented |
+| D039 | Bind each broker answer to its request and fix the interpreter names. | A stale answer or an environment value cannot allow a call. | Implemented |
 | D041 | Update `cross-spawn`, `minimatch`, `semver`, `undici`, and `vite` past the imported versions. | The v1.5.2 pins carry critical and high severity advisories. `minimatch` 11.0.25 stays ahead of upstream v1.12.0. | Implemented |
 
 ## Planned harness boundaries
@@ -211,6 +212,10 @@ The coupled client changes activate in one complete transaction.
   The extension asks the broker again after an accept.
   RPC, JSON, and print sessions block every ask.
   The broker keeps its `approve` command and approval store.
+- D039 binds each broker answer to its request.
+  The extension sends a fresh identifier and the broker returns it.
+  The extension selects `python` or `python3` outside the repository.
+  A path in `PI_POLICY_PYTHON` blocks every call.
 - The pi gate shard runs alone with the resource timeout.
   Every decision spawns the canonical gates as separate processes.
 - The adapter gates tool calls only.
