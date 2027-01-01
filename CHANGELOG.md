@@ -1,12 +1,88 @@
 # Changelog
 
-## [0.3.12] (2027-01-01)
+## [0.3.17] (2027-01-01)
 
 ### Added
 
 - Add `.github/workflows/pi-harness.yml`.
   The workflow builds, checks, and tests the pi packages on each pull request
   and on each push to a `fix/` or `chore/` branch.
+
+## [0.3.16] (2027-01-01)
+
+### Added
+
+- Add the euler quality review and the freeman tests review in
+  `.github/workflows/quality-review-pr.yml`.
+  Both start when `Convention Sync Check` and `Immutable Compliance` pass.
+- Add `tests/test_quality_review_wiring.py`.
+
+### Fixed
+
+- Call the foucault security review from `abuzucom/agents-personas` v1.19.1.
+  The `abuzucom/foucault` repository no longer resolves.
+  Every review run since 2026-12-29 failed before its first job.
+
+### Changed
+
+- Describe all three reviews in `docs/pr-security-review.md`.
+- Check the new review source in `tests/test_security_review_wiring.py`.
+
+## [0.3.15] (2027-01-01)
+
+### Security
+
+- Judge the path that pi opens in `hooks/pi_client_gate.py`.
+  pi strips one leading `@`, replaces Unicode spaces, expands `~`, and
+  converts Windows shell paths before it opens a file.
+  The gates read only the written path and allowed protected files.
+- Deny a `file://` path in `hooks/pi_client_gate.py`.
+  An encoded character hid a protected name from the gates.
+- Let a deny win over an ask when the two forms of a path differ.
+- Add `tests/test_pi_client_gate_paths.py`.
+
+## [0.3.14] (2027-01-01)
+
+### Security
+
+- Update `cross-spawn` from 7.0.6 to 7.1.2 in `packages/coding-agent` and
+  `packages/mcp`.
+  The update fixes three critical injection advisories on Windows:
+  GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, and GHSA-w3gc-668g-rf8f.
+- Update `minimatch` from 11.0.3 to 11.0.25 in `packages/coding-agent`.
+  The update fixes six advisories, including GHSA-p9q2-3w37-w9wr.
+  Upstream v1.12.0 pins 11.0.13 and stays exposed to three advisories.
+- Update `semver` from 7.8.5 to 7.8.6 in `packages/coding-agent`.
+  The update fixes GHSA-rfgr-cjwv-66j6.
+- Update `undici` from 8.12.3 to 8.12.4 in `packages/coding-agent` and
+  `apps/p2`.
+  The upstream 1.6.0 release notes name six advisories.
+- Update the development dependency `vite` from 8.3.4 to 8.3.7 in
+  `package-lock.json`.
+  The update fixes GHSA-p4f5-76q4-ffq7.
+
+## [0.3.12] (2027-01-01)
+
+### Security
+
+- Select the broker interpreter by a fixed name in
+  `integrations/pi/agents-gate.ts`.
+  `PI_POLICY_PYTHON` accepts `python` and `python3`.
+  The extension skips relative `PATH` entries and entries below the repository.
+  Any other value blocks every call.
+- Bind each broker answer to its request.
+  The extension sends a fresh `requestId` and `broker/pi_broker.py` returns it.
+  An allow or an ask without that value blocks the call.
+
+### Changed
+
+- Describe `.pi/settings.json`, project trust, `--no-approve`, and
+  `--no-extensions` in `integrations/pi/README.md` and in the extension.
+- Extend `integrations/pi/agents-gate.test.ts`.
+  The allow case and the session start case read the broker record.
+  New cases cover a session start deny, broker failures, mismatched answers,
+  and the interpreter search.
+- Add `tests/test_pi_broker_request_identifier.py`.
 
 ## [0.3.11] (2026-12-31)
 

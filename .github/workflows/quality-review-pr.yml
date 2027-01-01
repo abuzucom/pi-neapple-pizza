@@ -1,0 +1,163 @@
+name: quality-review-pr
+
+# Runs the abuzucom/agents-personas euler quality review and freeman test
+# review on this repository's pull requests. Each wrapper loads the engine,
+# its persona policy, and the model adapter from the pinned agents-personas
+# commit.
+#
+# The workflow_run trigger keeps this caller on default branch code. A pull
+# request cannot edit the reviewer. Either upstream workflow can finish first.
+# The caller reads both results and starts the reviews on the later pass.
+#
+# The caller never skips a head because a verdict check exists. Any workflow
+# with checks: write can publish one.
+#
+# The engine publishes a skipped check for a fork pull request and withholds
+# the provider key from it.
+
+on:
+  workflow_run:
+    workflows: ["Convention Sync Check", "Immutable Compliance"]
+    types: [completed]
+
+concurrency:
+  group: quality-review-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' ||
+      github.event.workflow_run.event == 'pull_request_target'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      found: ${{ steps.pr.outputs.found }}
+      pr_number: ${{ steps.pr.outputs.pr_number }}
+      base_sha: ${{ steps.pr.outputs.base_sha }}
+      head_sha: ${{ steps.pr.outputs.head_sha }}
+      head_repo_url: ${{ steps.pr.outputs.head_repo_url }}
+      head_repo_full_name: ${{ steps.pr.outputs.head_repo_full_name }}
+      tests_passed: ${{ steps.pr.outputs.tests_passed }}
+      compliance_passed: ${{ steps.pr.outputs.compliance_passed }}
+    steps:
+      - name: Resolve pull request from the head revision
+        id: pr
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        with:
+          script: |
+            const headSha = process.env.HEAD_SHA;
+            if (!/^[0-9a-f]{40}$/.test(headSha || '')) {
+              core.setFailed('workflow run head SHA is invalid');
+              return;
+            }
+
+            const pulls = await github.paginate(
+              github.rest.pulls.list,
+              { ...context.repo, state: 'open', per_page: 100 },
+            );
+            const matches = pulls.filter((pull) => pull.head.sha === headSha);
+            if (matches.length !== 1) {
+              core.setOutput('found', 'false');
+              return;
+            }
+
+            const pull = matches[0];
+            const headRepository = pull.head?.repo;
+            if (!headRepository?.full_name || !headRepository.clone_url) {
+              core.setFailed('pull request head repository metadata is unavailable');
+              return;
+            }
+
+            // The most recent run of each upstream workflow decides the
+            // outcome. A failed re-run does not inherit an earlier success.
+            const passed = async (workflowName, event) => {
+              const runs = await github.paginate(
+                github.rest.actions.listWorkflowRunsForRepo,
+                { ...context.repo, head_sha: headSha, event, per_page: 100 },
+              );
+              const workflowRuns = runs.filter(
+                (run) => run.name === workflowName && run.head_sha === headSha,
+              );
+              workflowRuns.sort((left, right) => right.id - left.id);
+              return workflowRuns[0]?.conclusion === 'success';
+            };
+            const testsPassed = await passed('Convention Sync Check', 'pull_request');
+            const compliancePassed = await passed(
+              'Immutable Compliance', 'pull_request_target');
+
+            core.setOutput('found', 'true');
+            core.setOutput('pr_number', String(pull.number));
+            core.setOutput('base_sha', pull.base.sha);
+            core.setOutput('head_sha', pull.head.sha);
+            core.setOutput('head_repo_url', headRepository.clone_url);
+            core.setOutput('head_repo_full_name', headRepository.full_name);
+            core.setOutput('tests_passed', testsPassed ? 'true' : 'false');
+            core.setOutput('compliance_passed', compliancePassed ? 'true' : 'false');
+
+  review:
+    needs: resolve
+    if: >-
+      needs.resolve.outputs.found == 'true' &&
+      needs.resolve.outputs.tests_passed == 'true' &&
+      needs.resolve.outputs.compliance_passed == 'true'
+    # The wrapper posts a pull request comment and publishes a check run.
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    # agents-personas 1.19.1. Keep the uses: pin and personas_ref on the same
+    # commit.
+    uses: abuzucom/agents-personas/.github/workflows/euler-quality-review.yml@e66cbfd223eecf1172cb9bcefe9e4f8038acb631
+    with:
+      personas_ref: "e66cbfd223eecf1172cb9bcefe9e4f8038acb631"
+      pr_comment: true
+      fail_on_block: true
+      pr_number: ${{ needs.resolve.outputs.pr_number }}
+      base_sha: ${{ needs.resolve.outputs.base_sha }}
+      head_sha: ${{ needs.resolve.outputs.head_sha }}
+      head_repo_url: ${{ needs.resolve.outputs.head_repo_url }}
+      head_repo_full_name: ${{ needs.resolve.outputs.head_repo_full_name }}
+      # The test suite holds destructive command fixtures for the gates.
+      exclude_paths: "tests/**"
+    secrets:
+      MODEL_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+
+  freeman:
+    needs: resolve
+    if: >-
+      needs.resolve.outputs.found == 'true' &&
+      needs.resolve.outputs.tests_passed == 'true' &&
+      needs.resolve.outputs.compliance_passed == 'true'
+    # The wrapper posts a pull request comment and publishes a check run.
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    # agents-personas 1.19.1. Keep the uses: pin and personas_ref on the same
+    # commit.
+    uses: abuzucom/agents-personas/.github/workflows/freeman-tests-review.yml@e66cbfd223eecf1172cb9bcefe9e4f8038acb631
+    with:
+      personas_ref: "e66cbfd223eecf1172cb9bcefe9e4f8038acb631"
+      pr_comment: true
+      fail_on_block: true
+      pr_number: ${{ needs.resolve.outputs.pr_number }}
+      base_sha: ${{ needs.resolve.outputs.base_sha }}
+      head_sha: ${{ needs.resolve.outputs.head_sha }}
+      head_repo_url: ${{ needs.resolve.outputs.head_repo_url }}
+      head_repo_full_name: ${{ needs.resolve.outputs.head_repo_full_name }}
+      # The wrapper defaults these options. Stating them keeps a pin change
+      # from changing the review scope without a caller edit.
+      critical_flows: ""
+      test_layout: ""
+      include_advisory: false
+    secrets:
+      MODEL_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
