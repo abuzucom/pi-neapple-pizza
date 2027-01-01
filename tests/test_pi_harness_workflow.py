@@ -65,7 +65,9 @@ class PiHarnessWorkflowTest(unittest.TestCase):
         self.assertIn("  pull_request:\n", self.text)
         self.assertNotIn("pull_request_target", self.text)
         self.assertIn("permissions:\n  contents: read\n", self.text)
-        self.assertNotIn(": write", self.text)
+        self.assertNotIn("write", self.text)
+        # A job could otherwise widen the workflow's grant with a block of its own.
+        self.assertEqual(self.text.count("permissions:"), 1)
 
     def test_runs_on_pushed_work_branches(self):
         """A work branch gets a result before its pull request exists."""
