@@ -60,6 +60,10 @@ class PiHarnessWorkflowTest(unittest.TestCase):
         self.assertIn("permissions:\n  contents: read\n", self.text)
         self.assertNotIn(": write", self.text)
 
+    def test_runs_on_pushed_work_branches(self):
+        """A work branch gets a result before its pull request exists."""
+        self.assertIn("  push:\n    branches: [ 'fix/**', 'chore/**' ]\n", self.text)
+
     def test_pins_actions_and_drops_checkout_credentials(self):
         """Every action pins a full revision and checkout keeps no token."""
         references = used_actions(self.text)

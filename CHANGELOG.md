@@ -5,7 +5,8 @@
 ### Added
 
 - Add `.github/workflows/pi-harness.yml`.
-  The workflow builds, checks, and tests the pi packages on each pull request.
+  The workflow builds, checks, and tests the pi packages on each pull request
+  and on each push to a `fix/` or `chore/` branch.
 
 ## [0.3.11] (2026-12-31)
 

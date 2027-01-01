@@ -1,6 +1,8 @@
 name: Pi Harness
 
 on:
+  push:
+    branches: [ 'fix/**', 'chore/**' ]
   pull_request:
     branches: [ main ]
     types: [opened, synchronize, reopened, ready_for_review]
