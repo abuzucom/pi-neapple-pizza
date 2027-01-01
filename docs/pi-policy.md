@@ -17,7 +17,13 @@ The repository does not adopt a `.pi` directory. Load the extension by path.
 pi -e integrations/pi/agents-gate.ts
 ```
 
-Set `PI_POLICY_PYTHON` when the interpreter is not named `python` on the path.
+This repository lists no project extension. A checkout that lists the
+extension in `.pi/settings.json` loads it without `-e` after project trust.
+`integrations/pi/README.md` names the sessions that skip that entry.
+
+The extension runs the broker with the first `python` on the path outside the
+repository. Set `PI_POLICY_PYTHON` to `python3` to select that name. Any other
+value blocks every call.
 
 ## Gate mapping
 
@@ -64,6 +70,8 @@ The identity advisory travels as a warning.
 - An act that a canonical gate puts to a human runs only after an accept in
   the pi terminal interface.
   RPC, JSON, and print sessions block that act.
+- The operator owns the `PATH` entries outside the repository.
+  A process that changes `PATH` for the pi session selects the interpreter.
 - A tool registered by another extension has no inspection path.
   The adapter denies it until the mapping names it.
 - The adapter runs the canonical gates as separate processes.
