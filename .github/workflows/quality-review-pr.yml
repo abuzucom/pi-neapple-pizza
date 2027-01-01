@@ -22,7 +22,9 @@ on:
 
 concurrency:
   group: quality-review-${{ github.event.workflow_run.head_sha }}
-  cancel-in-progress: true
+  # A later event on the same head waits. Cancellation would end a running
+  # review without a verdict.
+  cancel-in-progress: false
 
 permissions:
   contents: read

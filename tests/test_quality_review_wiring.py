@@ -125,6 +125,12 @@ class QualityReviewWiringTest(unittest.TestCase):
         for job_name in WRAPPERS:
             self.assertNotIn("reviewed", self.jobs[job_name]["if"])
 
+    def test_running_review_finishes(self) -> None:
+        # A later event on the same head must not cancel a running review.
+        concurrency = self.workflow["concurrency"]
+        self.assertIs(concurrency["cancel-in-progress"], False)
+        self.assertIn("github.event.workflow_run.head_sha", concurrency["group"])
+
     def test_least_privilege_permissions(self) -> None:
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
         self.assertNotIn("write", self.jobs["resolve"]["permissions"].values())
