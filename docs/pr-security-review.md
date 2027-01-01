@@ -26,8 +26,7 @@ Record approved changes in `CHANGELOG.md` and `DRIFT.md`.
 
 The engine supplies the model adapter, the provider profile, and the response
 checker from the pinned commit.
-No review reads the earlier adapter files in `ci/` or
-`scripts/check_pr_review_response.py`.
+This repository holds no adapter or response checker.
 
 Each caller sets `fail_on_block: true`.
 A `BLOCK` verdict fails the check.
@@ -35,7 +34,8 @@ A `NEEDS-HUMAN` verdict warns and concludes neutral.
 
 A pull request from a fork receives no provider secret.
 The security caller prints a skip notice for a fork.
-The engine publishes skipped quality and tests checks for a fork.
+The quality and tests reviews do not start for a fork.
+The engine applies the same fork rule.
 
 The `workflow_run` trigger executes default-branch caller code.
 A pull request that changes a caller runs the caller on `main`.

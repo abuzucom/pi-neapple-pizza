@@ -65,9 +65,10 @@ class QualityReviewWiringTest(unittest.TestCase):
         self.workflow = yaml.safe_load(self.text)
         self.jobs = self.workflow["jobs"]
 
-    def resolve_pull(self, runs: list[dict], pull_count: int = 1) -> dict:
+    def resolve_pull(self, runs: list[dict], pull_count: int = 1,
+                     head_repository: dict = REPOSITORY) -> dict:
         """Run the real resolve script against fixture API answers."""
-        pull = {"number": 7, "head": {"sha": HEAD_SHA, "repo": REPOSITORY},
+        pull = {"number": 7, "head": {"sha": HEAD_SHA, "repo": head_repository},
                 "base": {"sha": "b" * 40, "repo": REPOSITORY}}
         fixture = {"head": HEAD_SHA, "pulls": [pull] * pull_count, "runs": runs}
         script = self.jobs["resolve"]["steps"][0]["with"]["script"]
@@ -115,7 +116,7 @@ class QualityReviewWiringTest(unittest.TestCase):
         for job_name in WRAPPERS:
             with self.subTest(job=job_name):
                 condition = self.jobs[job_name]["if"]
-                for output in ("found", "tests_passed", "compliance_passed"):
+                for output in ("found", "same_repository", "tests_passed", "compliance_passed"):
                     self.assertIn(f"needs.resolve.outputs.{output} == 'true'", condition)
 
     def test_verdict_check_never_skips(self) -> None:
@@ -148,6 +149,19 @@ class QualityReviewWiringTest(unittest.TestCase):
                 ])
                 self.assertEqual(outputs["tests_passed"], "false")
                 self.assertEqual(outputs["compliance_passed"], "true")
+
+    def test_fork_head_withholds_reviews(self) -> None:
+        runs = [build_run(name, "success") for name in UPSTREAM_WORKFLOWS]
+        cases = (
+            ("example-owner/example-repository", "true"),
+            ("Example-Owner/Example-Repository", "true"),
+            ("outside-owner/example-repository", "false"),
+        )
+        for full_name, expected in cases:
+            with self.subTest(full_name=full_name):
+                outputs = self.resolve_pull(
+                    runs, head_repository={**REPOSITORY, "full_name": full_name})
+                self.assertEqual(outputs["same_repository"], expected)
 
     def test_closed_pull_starts_nothing(self) -> None:
         self.assertEqual(self.resolve_pull([], pull_count=0), {"found": "false"})
