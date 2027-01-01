@@ -3,7 +3,7 @@
 import process from "node:process";
 import { describe, expect, it } from "vitest";
 import { OAuthCallbackServer } from "../src/oauth/callback.ts";
-import { type McpOAuthState, McpOAuthProvider } from "../src/oauth/provider.ts";
+import { McpOAuthProvider, type McpOAuthState } from "../src/oauth/provider.ts";
 import { StdioTransport } from "../src/transports/stdio.ts";
 import { consumeSseStream } from "../src/transports/streamable-http.ts";
 
